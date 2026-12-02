@@ -309,21 +309,6 @@ class TopBarClass {
       title: "ЗАГС",
       onClick: () => this._openZags()
     });
-	
-    const goalsButton = UIManager.createButton({
-      icon: "🎯",
-      iconOnly: true,
-      small: true,
-      title: "Цели и прогрессия",
-      onClick: () => {
-        const panel = UIManager.getPanel("goals");
-
-        if (panel) {
-          UIManager.togglePanel("goals");
-          return;
-        }
-      }
-    });
 
     const settingsButton = UIManager.createButton({
       icon: "⚙",
@@ -347,7 +332,6 @@ class TopBarClass {
       newspaperButton,
       dictionaryButton,
       zagsButton,
-	  goalsButton,
       settingsButton,
       resetButton
     ]);
@@ -608,13 +592,6 @@ class TopBarClass {
    * @private
    */
   _openZags() {
-    const panel = UIManager.getPanel("zags");
-
-    if (panel) {
-      UIManager.togglePanel("zags");
-      return;
-    }
-	
     const state = FamilySystem.getZagsPanelState();
 
     const body = createElement("div", { className: "col" });
@@ -680,14 +657,6 @@ class TopBarClass {
    * @private
    */
   _openSettings() {
-    const panel = UIManager.getPanel("settings");
-
-    if (panel) {
-      UIManager.togglePanel("settings");
-      EventBus.emit(EVENTS.UI.SETTINGS_OPENED, {});
-      return;
-    }
-	
     const body = createElement("div", { className: "col" });
 
     // Звук.

@@ -52,9 +52,6 @@ import StartScreen from "./ui/StartScreen.js";
 
 import SettingsPanel from "./ui/SettingsPanel.js";
 import ZagsPanel from "./ui/ZagsPanel.js";
-import HintsSystem from "./ui/HintsSystem.js";
-
-globalThis.BuildSystem = BuildSystem;
 
 // ============================================================
 // 1. Звуковой слой города
@@ -346,7 +343,6 @@ function registerSimulationSystems() {
 
   GameLoop.registerSystem("health", HealthSystem, { priority: 650 });
   GameLoop.registerSystem("disasters", DisasterSystem, { priority: 600 });
-  GameLoop.registerSystem("hints", HintsSystem, { priority: 550 });
 }
 
 function registerFrameSystems() {
@@ -604,8 +600,6 @@ function boot() {
   StartScreen.init();
   SettingsPanel.init();
   ZagsPanel.init();
-  GoalsPanel.init();
-  HintsSystem.init();
 
   registerSimulationSystems();
   registerFrameSystems();
