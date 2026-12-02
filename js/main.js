@@ -50,6 +50,12 @@ import NewspaperPanel from "./ui/NewspaperPanel.js";
 import CompassPanel from "./ui/CompassPanel.js";
 import StartScreen from "./ui/StartScreen.js";
 
+import SettingsPanel from "./ui/SettingsPanel.js";
+import ZagsPanel from "./ui/ZagsPanel.js";
+import HintsSystem from "./ui/HintsSystem.js";
+
+globalThis.BuildSystem = BuildSystem;
+
 // ============================================================
 // 1. Звуковой слой города
 // ============================================================
@@ -90,7 +96,17 @@ const AudioBus = {
 
     this.master = this.context.createGain();
     this.master.gain.value = this.enabled ? 0.5 : 0;
-    this.master.connect(this.context.destination);
+
+    this.channels = {
+      ambience: this.context.createGain(),
+      sfx: this.context.createGain(),
+      ui: this.context.createGain()
+    };
+
+    for (const gain of Object.values(this.channels)) {
+      gain.gain.value = 0.8;
+      gain.connect(this.master);
+    }
 
     // Буфер шума для дождя и ударных эффектов.
     const length = this.context.sampleRate * 2;
@@ -125,7 +141,7 @@ const AudioBus = {
 
     this.rainSource.connect(rainFilter);
     rainFilter.connect(this.rainGain);
-    this.rainGain.connect(this.master);
+    this.rainGain.connect(this.channels.ambience);
     this.rainSource.start();
 
     // Низкий гул города.
@@ -137,7 +153,7 @@ const AudioBus = {
     this.humGain.gain.value = 0.035;
 
     hum.connect(this.humGain);
-    this.humGain.connect(this.master);
+    this.humGain.connect(this.channels.ambience);
     hum.start();
   },
 
@@ -151,7 +167,7 @@ const AudioBus = {
     const now = this.context.currentTime;
 
     this.master.gain.cancelScheduledValues(now);
-    this.master.gain.linearRampToValueAtTime(this.enabled ? 0.5 : 0, now + 0.18);
+    this.master.gain.linearRampToValueAtTime(this.enabled ? this.masterVolume ?? 0.5 : 0, now + 0.18);
   },
 
   setRain(intensity) {
@@ -184,7 +200,7 @@ const AudioBus = {
     env.gain.exponentialRampToValueAtTime(0.0001, start + duration);
 
     osc.connect(env);
-    env.connect(this.master);
+    env.connect(type === "triangle" && duration <= 0.08 ? this.channels.ui : this.channels.sfx);
 
     osc.start(start);
     osc.stop(start + duration + 0.03);
@@ -212,10 +228,28 @@ const AudioBus = {
 
     source.connect(filter);
     filter.connect(env);
-    env.connect(this.master);
+    env.connect(this.channels.sfx);.
 
     source.start(start);
     source.stop(start + duration + 0.02);
+  },
+  
+  setChannelVolume(channel, value) {
+    const v = Math.max(0, Math.min(1, Number(value) || 0));
+
+    if (channel === "master") {
+      this.masterVolume = v;
+
+      if (this.unlocked) {
+        this.master.gain.value = this.enabled ? v : 0;
+      }
+
+      return;
+    }
+
+    if (this.unlocked && this.channels[channel]) {
+      this.channels[channel].gain.value = v;
+    }
   },
 
   click() {
@@ -312,6 +346,7 @@ function registerSimulationSystems() {
 
   GameLoop.registerSystem("health", HealthSystem, { priority: 650 });
   GameLoop.registerSystem("disasters", DisasterSystem, { priority: 600 });
+  GameLoop.registerSystem("hints", HintsSystem, { priority: 550 });
 }
 
 function registerFrameSystems() {
@@ -409,6 +444,12 @@ function bindGameEvents() {
   EventBus.on(EVENTS.DISASTER.STARTED, () => AudioBus.disaster());
 
   EventBus.on(EVENTS.BUILDING.REPAIRED, () => AudioBus.build());
+  
+  EventBus.on(EVENTS.AUDIO.VOLUME_CHANGED, (payload) => {
+    if (payload) {
+      AudioBus.setChannelVolume(payload.channel, payload.value);
+    }
+  });
 
   // Сохранение при закрытии страницы.
   window.addEventListener("beforeunload", () => {
@@ -561,6 +602,10 @@ function boot() {
   NewspaperPanel.init();
   CompassPanel.init();
   StartScreen.init();
+  SettingsPanel.init();
+  ZagsPanel.init();
+  GoalsPanel.init();
+  HintsSystem.init();
 
   registerSimulationSystems();
   registerFrameSystems();
